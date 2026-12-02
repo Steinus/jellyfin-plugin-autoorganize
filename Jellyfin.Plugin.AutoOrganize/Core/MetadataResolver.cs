@@ -46,12 +46,30 @@ public sealed class MetadataResolver
         {
             var results = (await _providerManager.GetRemoteSearchResults<Movie, JellyfinMovieInfo>(query, cancellationToken)
                 .ConfigureAwait(false)).ToList();
-            var best = parsed.Year.HasValue
-                ? results.FirstOrDefault(result => result.ProductionYear == parsed.Year) ?? results.FirstOrDefault()
-                : results.FirstOrDefault();
+            // Never trust the first provider search result. For example, a stream named
+            // "00001.m2ts" can otherwise become an unrelated movie with a guessed year.
+            // Require equivalent movie titles and the same production year, when known.
+            var matches = results.Where(result =>
+                MediaImportSafety.IsConfidentMovieMatch(
+                    parsed.Title, parsed.Year, result.Name, result.ProductionYear)).ToList();
 
+            // Remakes and different movies may share the same name. When the source
+            // has no year, don't arbitrarily choose between multiple release years.
+            if (!parsed.Year.HasValue &&
+                matches.Select(result => result.ProductionYear).Distinct().Skip(1).Any())
+            {
+                _logger.LogInformation(
+                    "Auto Organize: ambiguous release years for {Title}; keeping source filename.",
+                    parsed.Title);
+                return parsed;
+            }
+
+            var best = matches.FirstOrDefault();
             if (best?.Name is null)
             {
+                _logger.LogInformation(
+                    "Auto Organize: no confident movie metadata match for {Title} ({Year}); keeping source title.",
+                    parsed.Title, parsed.Year);
                 return parsed;
             }
 

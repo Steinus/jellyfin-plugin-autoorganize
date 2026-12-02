@@ -18,6 +18,14 @@ Current development target: **Jellyfin 12.2 / .NET 10**.
 - Minimum file age to avoid touching downloads that are still being written.
 - Jellyfin Scheduled Task integration (default every 10 minutes).
 
+## Important: Blu-ray folders and torrents
+
+- The organizer handles standalone media files. A Blu-ray disc folder (`BDMV/STREAM/*.m2ts`) is **not** a set of independent movies. Blu-ray `BDMV` and DVD `VIDEO_TS` trees are skipped and left intact, with a single entry per disc in the Auto Organize activity log.
+- Numeric clip filenames such as `00000.m2ts` and sample/trailer files are skipped. The metadata resolver will not accept an unrelated first result; it requires agreement on the movie title (ignoring punctuation) and, when provided, the year.
+- For safety, automated matching may leave a file's original title unchanged instead of incorrectly localizing it. Manual correction or a verified metadata match is preferable to a false title.
+- **Watch only completed downloads.** The minimum file age does **not** prove that an active torrent is fully downloaded. qBittorrent may create or preallocate a file that appears stable before download completion.
+- Full-disc automatic copying, renaming or moving is **not yet supported**; do not point this plugin at disc images expecting them to be imported as one film.
+
 ## Safety defaults
 
 The plugin ships with processing disabled and dry-run enabled. Configure paths, enable processing, run the scheduled task, and inspect Jellyfin logs before disabling dry-run.
