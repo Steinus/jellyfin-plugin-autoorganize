@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.2.6.3",
+        "changelog": "Fix unsafe movie matching: skip Blu-ray BDMV and DVD VIDEO_TS structures, skip numeric stream filenames and sample clips, and require a verified title and year match instead of accepting the first metadata search result. Warn when users select an active torrent download folder.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/Steinus/jellyfin-plugin-autoorganize/releases/download/v0.2.6.3/autoorganize_0.2.6.3.zip",
+        "checksum": "3b381bb4157197aa18adacf71af1f122",
+        "timestamp": "2026-12-02T19:20:11.555863Z"
+      },
+      {
         "version": "0.2.5.1",
         "changelog": "Automatic build from main: TMDB episode titles and organizer improvements.",
         "targetAbi": "12.2.0.0",
