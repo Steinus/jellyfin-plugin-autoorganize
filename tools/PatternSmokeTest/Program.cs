@@ -43,3 +43,37 @@ if (parsedMulti is null || parsedMulti.EndingEpisode != 6)
     throw new Exception("Failed to parse multiple episodes");
 Console.WriteLine("OK: multi-episode parser");
 Console.WriteLine("All naming smoke tests passed.");
+
+static void Assert(bool condition, string label)
+{
+    if (!condition) throw new Exception("FAILED: " + label);
+    Console.WriteLine("OK: " + label);
+}
+
+var blurayClip = "/sharefolder/Video2/Torrents/Movies/GENTLEMEN_OF_FORTUNE/BDMV/STREAM/00001.m2ts";
+Equal("/sharefolder/Video2/Torrents/Movies/GENTLEMEN_OF_FORTUNE",
+    MediaImportSafety.FindDiscRoot(blurayClip) ?? "", "Blu-ray disc root detected");
+Assert(!MediaImportSafety.IsDescriptiveMovieFile(blurayClip), "Blu-ray stream ignored");
+Equal("D:/Films/GENTLEMEN_OF_FORTUNE",
+    MediaImportSafety.FindDiscRoot("D:\\Films\\GENTLEMEN_OF_FORTUNE\\bdmv\\STREAM\\00000.m2ts") ?? "",
+    "Windows Blu-ray paths supported");
+Assert(MediaImportSafety.FindDiscRoot("/media/BDMV_remuxes/Good.Movie.2021.mkv") is null,
+    "non-BDMV folder name not blocked");
+Assert(MediaImportSafety.FindDiscRoot("/media/SomeMovie/VIDEO_TS/VTS_01_1.VOB") is not null,
+    "DVD structure recognized");
+Assert(!MediaImportSafety.IsDescriptiveMovieFile("/media/00000.m2ts"), "anonymous .m2ts blocked");
+Assert(!MediaImportSafety.IsDescriptiveMovieFile("/media/000042.mkv"), "numeric video file blocked");
+Assert(!MediaImportSafety.IsDescriptiveMovieFile("/media/My.Movie.2023.sample.mkv"), "sample clip blocked");
+Assert(MediaImportSafety.IsDescriptiveMovieFile("/media/Terminator.2.Judgment.Day.1991.mkv"),
+    "descriptive movie file allowed");
+Assert(!MediaImportSafety.IsConfidentMovieMatch("000042", null, "Toy Story 3", 2010),
+    "provider must not rename numeric clip to unrelated film");
+Assert(!MediaImportSafety.IsConfidentMovieMatch("The Matrix", 1999, "The Matrix", 2003),
+    "provider year mismatch blocked");
+Assert(!MediaImportSafety.IsConfidentMovieMatch("Gentlemen of Fortune", 1971, "Final Destination 5", 2011),
+    "completely unrelated result blocked");
+Assert(MediaImportSafety.IsConfidentMovieMatch("Terminator 2 - Judgment Day", 1991,
+    "Terminator 2: Judgment Day", 1991), "punctuation-insensitive matching");
+Assert(MediaImportSafety.IsConfidentMovieMatch("Toy Story 3", 2010, "Toy Story 3", 2010),
+    "correct film metadata match accepted");
+Console.WriteLine("All Blu-ray safety and metadata match smoke tests passed.");
