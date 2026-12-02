@@ -53,11 +53,34 @@ public sealed class OrganizeService
         }
 
         ValidatePaths(config.MoviesSource, config.MoviesDestination);
+        var skippedMovieDiscs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in EnumerateVideoFiles(config.MoviesSource))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
+                // A Blu-ray BDMV/STREAM folder is NOT a set of independent movies.
+                // Skipping individual .m2ts prevents damage to the disc structure.
+                var discRoot = MediaImportSafety.FindDiscRoot(source);
+                if (discRoot is not null)
+                {
+                    if (skippedMovieDiscs.Add(discRoot))
+                    {
+                        _logger.LogWarning("Auto Organize is skipping Blu-ray/DVD folder {DiscRoot}; disc imports are not yet supported.", discRoot);
+                        _plugin.AddActivity("Movie", "Skipped", discRoot, null,
+                            "Обнаружена структура Blu-ray/DVD (BDMV/VIDEO_TS). Файлы внутри диска не перемещаются и не переименовываются.");
+                    }
+
+                    continue;
+                }
+
+                if (!MediaImportSafety.IsDescriptiveMovieFile(source))
+                {
+                    _plugin.AddActivity("Movie", "Skipped", source, null,
+                        "Имя файла не похоже на название фильма (цифровой клип, sample или trailer). Автораспознавание запрещено.");
+                    continue;
+                }
+
                 if (!IsStable(source, config.MoviesMinimumFileAgeMinutes))
                 {
                     _plugin.AddActivity("Movie", "Skipped", source, null, "Файл ещё слишком новый и может продолжать записываться.");
@@ -110,11 +133,25 @@ public sealed class OrganizeService
         }
 
         ValidatePaths(config.SeriesSource, config.SeriesDestination);
+        var skippedSeriesDiscs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in EnumerateVideoFiles(config.SeriesSource))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
+                var discRoot = MediaImportSafety.FindDiscRoot(source);
+                if (discRoot is not null)
+                {
+                    if (skippedSeriesDiscs.Add(discRoot))
+                    {
+                        _logger.LogWarning("Auto Organize is skipping Blu-ray/DVD folder {DiscRoot}; disc imports are not yet supported.", discRoot);
+                        _plugin.AddActivity("TV", "Skipped", discRoot, null,
+                            "Обнаружена структура Blu-ray/DVD (BDMV/VIDEO_TS). Файлы внутри диска не перемещаются и не переименовываются.");
+                    }
+
+                    continue;
+                }
+
                 if (!IsStable(source, config.SeriesMinimumFileAgeMinutes))
                 {
                     _plugin.AddActivity("TV", "Skipped", source, null, "Файл ещё слишком новый и может продолжать записываться.");
@@ -206,6 +243,15 @@ public sealed class OrganizeService
         string moviesRoot,
         string seriesRoot)
     {
+        // Final guard in the write path as well as in the source scanners.
+        if (MediaImportSafety.FindDiscRoot(source) is not null)
+        {
+            _logger.LogWarning("Refused to process a file from a Blu-ray/DVD folder: {Source}", source);
+            _plugin.AddActivity(mediaType, "Skipped", source, null,
+                "Защита Blu-ray/DVD: отдельные файлы диска нельзя переносить.");
+            return;
+        }
+
         if (File.Exists(destination))
         {
             _logger.LogWarning("Auto Organize destination already exists; skipping: {Destination}", destination);
