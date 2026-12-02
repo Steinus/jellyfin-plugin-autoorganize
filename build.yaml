@@ -1,7 +1,7 @@
 ---
 name: "Auto Organize"
 guid: "b0515a71-eba2-4cca-9670-6aedba961caa"
-version: "0.2.5.0"
+version: "0.2.6.0"
 targetAbi: "12.2.0.0"
 framework: "net10.0"
 overview: "Import, rename and organize movies and TV episodes from watch folders."
@@ -14,5 +14,7 @@ owner: "Steinus"
 artifacts:
 - "Jellyfin.Plugin.AutoOrganize.dll"
 changelog: >
-  Fixed blank TMDB episode titles and season nesting; added Season 00 override,
-  FileBot-compatible variables, safer TMDB lookup and full-path preview.
+  Fix unsafe movie matching: skip Blu-ray BDMV and DVD VIDEO_TS structures,
+  skip numeric stream filenames and sample clips, and require a verified
+  title and year match instead of accepting the first metadata search result.
+  Warn when users select an active torrent download folder.
