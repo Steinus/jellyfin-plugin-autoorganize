@@ -40,7 +40,7 @@ jobs:
         run: |
           dotnet restore Jellyfin.Plugin.AutoOrganize.slnx
           dotnet build Jellyfin.Plugin.AutoOrganize.slnx -c Release --no-restore -p:Version=${{ steps.version.outputs.version }} -p:AssemblyVersion=${{ steps.version.outputs.version }} -p:FileVersion=${{ steps.version.outputs.version }}
-      - name: Regression test: Blu-ray safety and movie matching
+      - name: "Regression test - Blu-ray safety and movie matching"
         run: dotnet run --project tools/PatternSmokeTest/PatternSmokeTest.csproj -c Release
       - name: Verify Jellyfin settings page
         run: node tools/check-settings-page.cjs
