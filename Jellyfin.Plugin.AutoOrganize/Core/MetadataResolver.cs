@@ -49,10 +49,22 @@ public sealed class MetadataResolver
             // Never trust the first provider search result. For example, a stream named
             // "00001.m2ts" can otherwise become an unrelated movie with a guessed year.
             // Require equivalent movie titles and the same production year, when known.
-            var best = results.FirstOrDefault(result =>
+            var matches = results.Where(result =>
                 MediaImportSafety.IsConfidentMovieMatch(
-                    parsed.Title, parsed.Year, result.Name, result.ProductionYear));
+                    parsed.Title, parsed.Year, result.Name, result.ProductionYear)).ToList();
 
+            // Remakes and different movies may share the same name. When the source
+            // has no year, don't arbitrarily choose between multiple release years.
+            if (!parsed.Year.HasValue &&
+                matches.Select(result => result.ProductionYear).Distinct().Skip(1).Any())
+            {
+                _logger.LogInformation(
+                    "Auto Organize: ambiguous release years for {Title}; keeping source filename.",
+                    parsed.Title);
+                return parsed;
+            }
+
+            var best = matches.FirstOrDefault();
             if (best?.Name is null)
             {
                 _logger.LogInformation(
