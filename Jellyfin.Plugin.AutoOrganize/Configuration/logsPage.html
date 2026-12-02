@@ -55,7 +55,7 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label"><input id="SeriesDryRun" type="checkbox" is="emby-checkbox" /><span>Тестовый режим — не изменять файлы</span></label>
                     </div>
-                    <div class="inputContainer"><label class="inputLabel" for="SeriesSource">Папка наблюдения</label><input id="SeriesSource" type="text" is="emby-input" /></div>
+                    <div class="inputContainer"><label class="inputLabel" for="SeriesSource">Папка наблюдения</label><input id="SeriesSource" type="text" is="emby-input" /><div class="fieldDescription" style="color:#ffb74d">Используйте только завершённые загрузки. Незавершённые торренты нельзя безопасно перемещать по возрасту файла.</div></div>
                     <div class="inputContainer"><label class="inputLabel" for="SeriesDestination">Каталог сериалов</label><input id="SeriesDestination" type="text" is="emby-input" /></div>
                     <div class="inputContainer"><label class="inputLabel" for="SeriesMinimumFileAgeMinutes">Минимальный возраст файла, минут</label><input id="SeriesMinimumFileAgeMinutes" type="number" min="0" is="emby-input" /></div>
                     <div class="inputContainer">
@@ -157,7 +157,7 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label"><input id="MoviesDryRun" type="checkbox" is="emby-checkbox" /><span>Тестовый режим — не изменять файлы</span></label>
                     </div>
-                    <div class="inputContainer"><label class="inputLabel" for="MoviesSource">Папка наблюдения</label><input id="MoviesSource" type="text" is="emby-input" /></div>
+                    <div class="inputContainer"><label class="inputLabel" for="MoviesSource">Папка наблюдения</label><input id="MoviesSource" type="text" is="emby-input" /><div class="fieldDescription" style="color:#ffb74d">Указывайте папку ЗАВЕРШЁННЫХ загрузок. Возраст файла не означает, что торрент скачан на 100%. Blu-ray BDMV и DVD VIDEO_TS пропускаются целиком.</div></div>
                     <div class="inputContainer"><label class="inputLabel" for="MoviesDestination">Каталог фильмов</label><input id="MoviesDestination" type="text" is="emby-input" /></div>
                     <div class="inputContainer"><label class="inputLabel" for="MoviesMinimumFileAgeMinutes">Минимальный возраст файла, минут</label><input id="MoviesMinimumFileAgeMinutes" type="number" min="0" is="emby-input" /></div>
                     <details class="ao-collapse">
