@@ -77,3 +77,78 @@ Assert(MediaImportSafety.IsConfidentMovieMatch("Terminator 2 - Judgment Day", 19
 Assert(MediaImportSafety.IsConfidentMovieMatch("Toy Story 3", 2010, "Toy Story 3", 2010),
     "correct film metadata match accepted");
 Console.WriteLine("All Blu-ray safety and metadata match smoke tests passed.");
+
+// Release year must not be taken from a title such as "Blade Runner 2049".
+var blade = MediaFileParser.ParseMovie("/movies/Blade.Runner.2049.2017.1080p.mkv");
+Equal("Blade Runner 2049", blade.Title, "year inside title preserved");
+Assert(blade.Year == 2017, "last plausible release year wins");
+
+var bladeNoYear = MediaFileParser.ParseMovie("/movies/Blade.Runner.2049.mkv");
+Equal("Blade Runner 2049", bladeNoYear.Title, "future-looking number is not a year");
+Assert(bladeNoYear.Year is null, "no release year for 2049");
+
+var nineteen = MediaFileParser.ParseMovie("/movies/1917.2019.1080p.mkv");
+Equal("1917", nineteen.Title, "numeric title kept");
+Assert(nineteen.Year == 2019, "release year after numeric title");
+
+var kubrick = MediaFileParser.ParseMovie("/movies/2001.A.Space.Odyssey.1968.mkv");
+Assert(kubrick.Year == 1968 && kubrick.Title == "2001 A Space Odyssey", "classic title with a number");
+
+var dotted = MediaFileParser.ParseEpisode("/tv/Show.S01.E02.1080p.mkv");
+Assert(dotted is { Season: 1, Episode: 2 }, "S01.E02 parsed");
+var xStyle = MediaFileParser.ParseEpisode("/tv/Show.1x02.mkv");
+Assert(xStyle is { Season: 1, Episode: 2 }, "1x02 parsed");
+var yearShow = MediaFileParser.ParseEpisode("/tv/1923.S01E01.mkv");
+Assert(yearShow is { Series: "1923", SeriesYear: null }, "show named after a year");
+var yearInName = MediaFileParser.ParseEpisode("/tv/Укрытие.2023.S03E05.mkv");
+Assert(yearInName is { Series: "Укрытие", SeriesYear: 2023 }, "series year extracted");
+
+// A colon replacement must never inject a path separator or blow the length limit.
+Equal("AB", FilenameSanitizer.Sanitize("A:B", "/"), "invalid colon replacement cannot inject a separator");
+var longName = FilenameSanitizer.Sanitize(new string('Ж', 400) + ".mkv", " - ");
+Assert(longName.Length <= 120, "long segment is bounded");
+Assert(longName.EndsWith(".mkv", StringComparison.Ordinal), "extension survives truncation");
+var traversal = FilenameSanitizer.Sanitize("A:B", "..\\..");
+Assert(!traversal.Contains('/') && !traversal.Contains('\\'), "backslash replacement removed");
+
+// The destination must never be the scanned folder, its child, or its parent.
+PathSafety.ValidatePair("/media/watch", "/media/library");
+var nestedRejected = false;
+try
+{
+    PathSafety.ValidatePair("/media/watch", "/media/watch/library");
+}
+catch (InvalidOperationException)
+{
+    nestedRejected = true;
+}
+
+Assert(nestedRejected, "destination inside source rejected");
+
+var sameRejected = false;
+try
+{
+    PathSafety.ValidatePair("/media/watch", "/media/watch");
+}
+catch (InvalidOperationException)
+{
+    sameRejected = true;
+}
+
+Assert(sameRejected, "same folder rejected");
+
+var parentRejected = false;
+try
+{
+    PathSafety.ValidatePair("/media/watch", "/media");
+}
+catch (InvalidOperationException)
+{
+    parentRejected = true;
+}
+
+Assert(parentRejected, "source inside destination rejected");
+Assert(PathSafety.IsInside("/media/watch/movie", "/media/watch", StringComparison.Ordinal), "nested path detected");
+Assert(!PathSafety.IsInside("/media/watch2/movie", "/media/watch", StringComparison.Ordinal),
+    "sibling with a shared prefix is not nested");
+Console.WriteLine("All parser, sanitizer and path safety smoke tests passed.");

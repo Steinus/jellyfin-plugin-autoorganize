@@ -25,6 +25,13 @@ public sealed class OrganizeService
         ".srt", ".ass", ".ssa", ".sub", ".idx", ".nfo", ".jpg", ".jpeg", ".png", ".webp"
     };
 
+    private static readonly EnumerationOptions ScanOptions = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint
+    };
+
     private readonly ILogger _logger;
     private readonly MetadataResolver _metadataResolver;
     private readonly Plugin _plugin;
@@ -52,7 +59,7 @@ public sealed class OrganizeService
             return;
         }
 
-        ValidatePaths(config.MoviesSource, config.MoviesDestination);
+        PathSafety.ValidatePair(config.MoviesSource, config.MoviesDestination);
         var skippedMovieDiscs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in EnumerateVideoFiles(config.MoviesSource))
         {
@@ -132,7 +139,7 @@ public sealed class OrganizeService
             return;
         }
 
-        ValidatePaths(config.SeriesSource, config.SeriesDestination);
+        PathSafety.ValidatePair(config.SeriesSource, config.SeriesDestination);
         var skippedSeriesDiscs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in EnumerateVideoFiles(config.SeriesSource))
         {
@@ -348,17 +355,29 @@ public sealed class OrganizeService
                 continue;
             }
 
-            switch (operation)
+            try
             {
-                case FileOperation.Move:
-                    File.Move(sidecar, sidecarDestination);
-                    break;
-                case FileOperation.Copy:
-                    File.Copy(sidecar, sidecarDestination, overwrite: false);
-                    break;
-                case FileOperation.Hardlink:
-                    HardLinkHelper.Create(sidecar, sidecarDestination);
-                    break;
+                switch (operation)
+                {
+                    case FileOperation.Move:
+                        File.Move(sidecar, sidecarDestination);
+                        break;
+                    case FileOperation.Copy:
+                        File.Copy(sidecar, sidecarDestination, overwrite: false);
+                        break;
+                    case FileOperation.Hardlink:
+                        HardLinkHelper.Create(sidecar, sidecarDestination);
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The video is already in place; a failed subtitle must not turn the
+                // whole item into an error that will be skipped forever on retry.
+                _logger.LogWarning(
+                    ex,
+                    "Auto Organize moved the video but could not process associated file {Sidecar}.",
+                    sidecar);
             }
         }
     }
@@ -370,32 +389,49 @@ public sealed class OrganizeService
             return Enumerable.Empty<string>();
         }
 
-        return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+        // IgnoreInaccessible keeps one locked folder from aborting the whole run;
+        // skipping reparse points prevents junction loops and linked duplicates.
+        return Directory.EnumerateFiles(root, "*", ScanOptions)
             .Where(path => VideoExtensions.Contains(Path.GetExtension(path)));
     }
 
     private static bool IsStable(string path, int minutes)
     {
-        if (minutes <= 0)
+        var info = new FileInfo(path);
+        if (!info.Exists || info.Length == 0)
         {
-            return true;
+            return false;
         }
 
-        return DateTime.UtcNow - File.GetLastWriteTimeUtc(path) >= TimeSpan.FromMinutes(minutes);
+        if (minutes > 0 && DateTime.UtcNow - info.LastWriteTimeUtc < TimeSpan.FromMinutes(minutes))
+        {
+            return false;
+        }
+
+        // A downloader can hold the file open long after the timestamp looks old
+        // (preallocated torrents). On Windows an exclusive read fails while it is open.
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                using var handle = new FileStream(
+                    path, FileMode.Open, FileAccess.Read, FileShare.None, 1, FileOptions.None);
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsPairConfigured(string source, string destination)
         => !string.IsNullOrWhiteSpace(source) && !string.IsNullOrWhiteSpace(destination);
-
-    private static void ValidatePaths(string source, string destination)
-    {
-        var src = Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var dst = Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (dst.StartsWith(src, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException("Destination must not be inside its source watch folder.");
-        }
-    }
 
     private static void DeleteEmptyParents(string? directory, params string[] roots)
     {

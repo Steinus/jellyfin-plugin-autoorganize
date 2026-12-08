@@ -4,7 +4,7 @@ Private development project for an Emby Auto Organize-style workflow in Jellyfin
 
 ## Compatibility
 
-Current development target: **Jellyfin 12.2 / .NET 10**.
+Current development target: **Jellyfin 12.4 / .NET 10**.
 
 ## Current milestone (0.1.0)
 

@@ -2,7 +2,7 @@
 name: "Auto Organize"
 guid: "b0515a71-eba2-4cca-9670-6aedba961caa"
 version: "0.2.6.0"
-targetAbi: "12.2.0.0"
+targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Import, rename and organize movies and TV episodes from watch folders."
 description: >
@@ -14,7 +14,12 @@ owner: "Steinus"
 artifacts:
 - "Jellyfin.Plugin.AutoOrganize.dll"
 changelog: >
-  Fix unsafe movie matching: skip Blu-ray BDMV and DVD VIDEO_TS structures,
-  skip numeric stream filenames and sample clips, and require a verified
-  title and year match instead of accepting the first metadata search result.
-  Warn when users select an active torrent download folder.
+  Safety hardening: reject nested source/destination folders (including through
+  junctions and case differences on Windows), strip path separators from the
+  colon replacement, bound generated name length, skip reparse points and
+  unreadable subfolders while scanning, and treat a file that is still open as
+  downloading. Release-year parsing now prefers the last plausible year so
+  titles such as "Blade Runner 2049" keep their name; the parser also
+  understands S01.E02 and 1x02; series metadata matching now requires a
+  confident title/year match instead of the first search hit. A failed
+  subtitle/NFO move no longer marks an already-imported video as an error.

@@ -35,7 +35,13 @@ jobs:
             exit 1
           fi
           VERSION="$BASE_VERSION.${{ github.run_number }}"
+          TARGET_ABI=$(sed -n 's/^targetAbi: "\([0-9][0-9.]*\)"/\1/p' build.yaml)
+          if [ -z "$TARGET_ABI" ]; then
+            echo "Invalid targetAbi in build.yaml"
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "target_abi=$TARGET_ABI" >> "$GITHUB_OUTPUT"
       - name: Build plugin
         run: |
           dotnet restore Jellyfin.Plugin.AutoOrganize.slnx
@@ -47,15 +53,17 @@ jobs:
       - name: Prepare plugin ZIP and manifest
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          TARGET_ABI: ${{ steps.version.outputs.target_abi }}
           REPOSITORY: ${{ github.repository }}
         run: |
           python3 - <<'PY'
           import datetime, hashlib, json, os, pathlib, zipfile
           version = os.environ["VERSION"]
+          target_abi = os.environ["TARGET_ABI"]
           binary = pathlib.Path("Jellyfin.Plugin.AutoOrganize/bin/Release/net10.0/Jellyfin.Plugin.AutoOrganize.dll")
           assert binary.is_file(), "Plugin DLL not found"
           package = pathlib.Path(f"autoorganize_{version}.zip")
-          meta = {"guid":"b0515a71-eba2-4cca-9670-6aedba961caa","name":"Auto Organize","version":version,"targetAbi":"12.2.0.0","status":"Active","autoUpdate":True}
+          meta = {"guid":"b0515a71-eba2-4cca-9670-6aedba961caa","name":"Auto Organize","version":version,"targetAbi":target_abi,"status":"Active","autoUpdate":True}
           with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
               z.write(binary,"Jellyfin.Plugin.AutoOrganize.dll")
               z.writestr("meta.json",json.dumps(meta))
@@ -77,7 +85,7 @@ jobs:
           manifest[0]["versions"].insert(0,{
               "version":version,
               "changelog":changelog,
-              "targetAbi":"12.2.0.0",
+              "targetAbi":target_abi,
               "sourceUrl":f"https://github.com/{os.environ['REPOSITORY']}/releases/download/v{version}/{package.name}",
               "checksum":checksum,
               "timestamp":datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00","Z")})

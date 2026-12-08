@@ -53,6 +53,22 @@ public sealed class MetadataResolver
                 MediaImportSafety.IsConfidentMovieMatch(
                     parsed.Title, parsed.Year, result.Name, result.ProductionYear)).ToList();
 
+            // A provider configured for another language returns the localized
+            // title, so the strict name comparison cannot succeed. When exactly
+            // one result has the requested release year, accept it as the same film.
+            if (matches.Count == 0 && parsed.Year.HasValue)
+            {
+                var sameYear = results.Where(result => result.ProductionYear == parsed.Year).ToList();
+                if (sameYear.Count == 1)
+                {
+                    matches = sameYear;
+                    _logger.LogInformation(
+                        "Auto Organize: accepting the only provider result for {Title} ({Year}) as a localized match.",
+                        parsed.Title,
+                        parsed.Year);
+                }
+            }
+
             // Remakes and different movies may share the same name. When the source
             // has no year, don't arbitrarily choose between multiple release years.
             if (!parsed.Year.HasValue &&
@@ -97,6 +113,7 @@ public sealed class MetadataResolver
             SearchInfo = new JellyfinSeriesInfo
             {
                 Name = parsed.Series,
+                Year = parsed.SeriesYear,
                 MetadataLanguage = language,
                 MetadataCountryCode = country,
                 IsAutomated = true
@@ -106,10 +123,42 @@ public sealed class MetadataResolver
 
         try
         {
-            var best = (await _providerManager.GetRemoteSearchResults<Series, JellyfinSeriesInfo>(query, cancellationToken)
-                .ConfigureAwait(false)).FirstOrDefault();
+            var results = (await _providerManager.GetRemoteSearchResults<Series, JellyfinSeriesInfo>(query, cancellationToken)
+                .ConfigureAwait(false)).ToList();
+
+            // Same rule as movies: the first search hit is not proof of identity.
+            var matches = results.Where(result =>
+                MediaImportSafety.IsConfidentMovieMatch(
+                    parsed.Series, parsed.SeriesYear, result.Name, result.ProductionYear)).ToList();
+
+            if (matches.Count == 0 && parsed.SeriesYear.HasValue)
+            {
+                var sameYear = results.Where(result => result.ProductionYear == parsed.SeriesYear).ToList();
+                if (sameYear.Count == 1)
+                {
+                    matches = sameYear;
+                    _logger.LogInformation(
+                        "Auto Organize: accepting the only provider result for series {Title} ({Year}) as a localized match.",
+                        parsed.Series,
+                        parsed.SeriesYear);
+                }
+            }
+
+            if (!parsed.SeriesYear.HasValue &&
+                matches.Select(result => result.ProductionYear).Distinct().Skip(1).Any())
+            {
+                _logger.LogInformation(
+                    "Auto Organize: ambiguous release years for series {Title}; keeping source title.",
+                    parsed.Series);
+                return parsed;
+            }
+
+            var best = matches.FirstOrDefault();
             if (best?.Name is null)
             {
+                _logger.LogInformation(
+                    "Auto Organize: no confident series metadata match for {Title}; keeping source title.",
+                    parsed.Series);
                 return parsed;
             }
 
