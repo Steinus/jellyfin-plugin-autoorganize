@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.2.6.6",
+        "changelog": "New settings UI with Activity Log, TV and Movie tabs and English/Russian localization. Added minimum file size, overwrite existing files, delete left over files, extended clean, per-movie subfolders and Jellyfin library pickers. Backend: size filter, overwrite support, leftover cleanup and extended empty-folder cleanup. Includes the earlier safety work: nested path validation, sanitized colon replacement, bounded names, reparse-point safe scanning, release-year parsing fixes and confident series matching.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Steinus/jellyfin-plugin-autoorganize/releases/download/v0.2.6.6/autoorganize_0.2.6.6.zip",
+        "checksum": "445d31e65fe46ed2066c6b478780d029",
+        "timestamp": "2026-12-08T21:48:42.476212Z"
+      },
+      {
         "version": "0.2.6.5",
         "changelog": "New settings UI with Activity Log, TV and Movie tabs and English/Russian localization. Added minimum file size, overwrite existing files, delete left over files, extended clean, per-movie subfolders and Jellyfin library pickers. Backend: size filter, overwrite support, leftover cleanup and extended empty-folder cleanup. Includes the earlier safety work: nested path validation, sanitized colon replacement, bounded names, reparse-point safe scanning, release-year parsing fixes and confident series matching.",
         "targetAbi": "12.4.0.0",
