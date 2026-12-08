@@ -88,6 +88,12 @@ public sealed class OrganizeService
                     continue;
                 }
 
+                if (MediaFileRules.IsBelowMinimumSize(new FileInfo(source).Length, config.MoviesMinimumFileSizeMb))
+                {
+                    _plugin.AddActivity("Movie", "Skipped", source, null, "Файл меньше минимального размера.");
+                    continue;
+                }
+
                 if (!IsStable(source, config.MoviesMinimumFileAgeMinutes))
                 {
                     _plugin.AddActivity("Movie", "Skipped", source, null, "Файл ещё слишком новый и может продолжать записываться.");
@@ -107,7 +113,9 @@ public sealed class OrganizeService
                 var fileName = FilenameSanitizer.Sanitize(
                     TemplateRenderer.Movie(config.MovieFileTemplate, info, ext, config.ReplaceColonWith),
                     config.ReplaceColonWith);
-                var destination = Path.Combine(config.MoviesDestination, folder, fileName);
+                var destination = config.MoviesCreateSubdirectory
+                    ? Path.Combine(config.MoviesDestination, folder, fileName)
+                    : Path.Combine(config.MoviesDestination, fileName);
 
                 Execute(
                     "Movie",
@@ -118,7 +126,9 @@ public sealed class OrganizeService
                     config.MoviesMoveAssociatedFiles,
                     config.MoviesDeleteEmptyFolders,
                     config.MoviesSource,
-                    config.SeriesSource);
+                    config.SeriesSource,
+                    config.MoviesOverwriteExisting,
+                    config.MoviesDeleteLeftoverExtensions);
             }
             catch (Exception ex)
             {
@@ -128,6 +138,15 @@ public sealed class OrganizeService
             finally
             {
                 itemCompleted();
+            }
+        }
+
+        if (config.MoviesExtendedClean && !config.MoviesDryRun)
+        {
+            var removed = DeleteEmptyDirectories(config.MoviesSource);
+            if (removed > 0)
+            {
+                _plugin.AddActivity("Movie", "Info", config.MoviesSource, null, $"Очищены пустые папки: {removed}.");
             }
         }
     }
@@ -156,6 +175,12 @@ public sealed class OrganizeService
                             "Обнаружена структура Blu-ray/DVD (BDMV/VIDEO_TS). Файлы внутри диска не перемещаются и не переименовываются.");
                     }
 
+                    continue;
+                }
+
+                if (MediaFileRules.IsBelowMinimumSize(new FileInfo(source).Length, config.SeriesMinimumFileSizeMb))
+                {
+                    _plugin.AddActivity("TV", "Skipped", source, null, "Файл меньше минимального размера.");
                     continue;
                 }
 
@@ -225,7 +250,9 @@ public sealed class OrganizeService
                     config.SeriesMoveAssociatedFiles,
                     config.SeriesDeleteEmptyFolders,
                     config.MoviesSource,
-                    config.SeriesSource);
+                    config.SeriesSource,
+                    config.SeriesOverwriteExisting,
+                    config.SeriesDeleteLeftoverExtensions);
             }
             catch (Exception ex)
             {
@@ -235,6 +262,15 @@ public sealed class OrganizeService
             finally
             {
                 itemCompleted();
+            }
+        }
+
+        if (config.SeriesExtendedClean && !config.SeriesDryRun)
+        {
+            var removed = DeleteEmptyDirectories(config.SeriesSource);
+            if (removed > 0)
+            {
+                _plugin.AddActivity("TV", "Info", config.SeriesSource, null, $"Очищены пустые папки: {removed}.");
             }
         }
     }
@@ -248,7 +284,9 @@ public sealed class OrganizeService
         bool processAssociatedFiles,
         bool deleteEmptyFolders,
         string moviesRoot,
-        string seriesRoot)
+        string seriesRoot,
+        bool overwriteExisting,
+        string leftoverExtensions)
     {
         // Final guard in the write path as well as in the source scanners.
         if (MediaImportSafety.FindDiscRoot(source) is not null)
@@ -259,7 +297,7 @@ public sealed class OrganizeService
             return;
         }
 
-        if (File.Exists(destination))
+        if (File.Exists(destination) && !overwriteExisting)
         {
             _logger.LogWarning("Auto Organize destination already exists; skipping: {Destination}", destination);
             _plugin.AddActivity(mediaType, "Skipped", source, destination, "Файл назначения уже существует.");
@@ -279,6 +317,7 @@ public sealed class OrganizeService
             return;
         }
 
+        var sourceDirectory = Path.GetDirectoryName(source);
         var directory = Path.GetDirectoryName(destination)
             ?? throw new InvalidOperationException("Destination directory could not be determined.");
         Directory.CreateDirectory(directory);
@@ -286,12 +325,17 @@ public sealed class OrganizeService
         switch (operation)
         {
             case FileOperation.Move:
-                File.Move(source, destination);
+                File.Move(source, destination, overwriteExisting);
                 break;
             case FileOperation.Copy:
-                File.Copy(source, destination, overwrite: false);
+                File.Copy(source, destination, overwriteExisting);
                 break;
             case FileOperation.Hardlink:
+                if (overwriteExisting && File.Exists(destination))
+                {
+                    File.Delete(destination);
+                }
+
                 HardLinkHelper.Create(source, destination);
                 break;
             default:
@@ -300,12 +344,22 @@ public sealed class OrganizeService
 
         if (processAssociatedFiles)
         {
-            ProcessAssociatedFiles(source, destination, operation);
+            ProcessAssociatedFiles(source, destination, operation, overwriteExisting);
+        }
+
+        if (sourceDirectory is not null && operation == FileOperation.Move)
+        {
+            var removed = DeleteLeftoverFiles(sourceDirectory, leftoverExtensions);
+            if (removed > 0)
+            {
+                _logger.LogInformation(
+                    "Auto Organize removed {Count} leftover files from {Directory}", removed, sourceDirectory);
+            }
         }
 
         if (deleteEmptyFolders && operation == FileOperation.Move)
         {
-            DeleteEmptyParents(Path.GetDirectoryName(source), moviesRoot, seriesRoot);
+            DeleteEmptyParents(sourceDirectory, moviesRoot, seriesRoot);
         }
 
         _plugin.AddActivity(mediaType, "Success", source, destination, OperationMessage(operation));
@@ -322,7 +376,11 @@ public sealed class OrganizeService
         };
     }
 
-    private void ProcessAssociatedFiles(string originalSource, string videoDestination, FileOperation operation)
+    private void ProcessAssociatedFiles(
+        string originalSource,
+        string videoDestination,
+        FileOperation operation,
+        bool overwriteExisting)
     {
         var sourceDirectory = Path.GetDirectoryName(originalSource);
         if (sourceDirectory is null || !Directory.Exists(sourceDirectory))
@@ -352,7 +410,12 @@ public sealed class OrganizeService
             var sidecarDestination = Path.Combine(destinationDirectory, destinationStem + suffix);
             if (File.Exists(sidecarDestination))
             {
-                continue;
+                if (!overwriteExisting)
+                {
+                    continue;
+                }
+
+                File.Delete(sidecarDestination);
             }
 
             try
@@ -363,7 +426,7 @@ public sealed class OrganizeService
                         File.Move(sidecar, sidecarDestination);
                         break;
                     case FileOperation.Copy:
-                        File.Copy(sidecar, sidecarDestination, overwrite: false);
+                        File.Copy(sidecar, sidecarDestination, overwrite: true);
                         break;
                     case FileOperation.Hardlink:
                         HardLinkHelper.Create(sidecar, sidecarDestination);
@@ -432,6 +495,77 @@ public sealed class OrganizeService
 
     private static bool IsPairConfigured(string source, string destination)
         => !string.IsNullOrWhiteSpace(source) && !string.IsNullOrWhiteSpace(destination);
+
+    private static int DeleteLeftoverFiles(string directory, string rawExtensions)
+    {
+        var extensions = MediaFileRules.ParseExtensions(rawExtensions);
+        if (extensions.Count == 0)
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly))
+        {
+            if (!extensions.Contains(Path.GetExtension(file)))
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Delete(file);
+                removed++;
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return removed;
+    }
+
+    private static int DeleteEmptyDirectories(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        {
+            return 0;
+        }
+
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        };
+
+        var removed = 0;
+        foreach (var directory in Directory.GetDirectories(root, "*", options)
+                     .OrderByDescending(path => path.Length))
+        {
+            try
+            {
+                if (Directory.EnumerateFileSystemEntries(directory).Any())
+                {
+                    continue;
+                }
+
+                Directory.Delete(directory);
+                removed++;
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return removed;
+    }
 
     private static void DeleteEmptyParents(string? directory, params string[] roots)
     {

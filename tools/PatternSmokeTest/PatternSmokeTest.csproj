@@ -12,5 +12,6 @@
     <Compile Include="../../Jellyfin.Plugin.AutoOrganize/Core/MediaFileParser.cs" Link="MediaFileParser.cs" />
     <Compile Include="../../Jellyfin.Plugin.AutoOrganize/Core/MediaImportSafety.cs" Link="MediaImportSafety.cs" />
     <Compile Include="../../Jellyfin.Plugin.AutoOrganize/Core/PathSafety.cs" Link="PathSafety.cs" />
+    <Compile Include="../../Jellyfin.Plugin.AutoOrganize/Core/MediaFileRules.cs" Link="MediaFileRules.cs" />
   </ItemGroup>
 </Project>

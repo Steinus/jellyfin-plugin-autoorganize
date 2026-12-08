@@ -66,6 +66,15 @@ public sealed class PluginConfiguration : BasePluginConfiguration
 
         MoviesMinimumFileAgeMinutes = 5;
         SeriesMinimumFileAgeMinutes = 5;
+        MoviesMinimumFileSizeMb = 0;
+        SeriesMinimumFileSizeMb = 0;
+        MoviesOverwriteExisting = false;
+        SeriesOverwriteExisting = false;
+        MoviesCreateSubdirectory = true;
+        MoviesExtendedClean = false;
+        SeriesExtendedClean = false;
+        MoviesDeleteLeftoverExtensions = string.Empty;
+        SeriesDeleteLeftoverExtensions = string.Empty;
 
         MovieFolderTemplate = "{title} ({year})";
         MovieFileTemplate = "{title} ({year}){ext}";
@@ -122,6 +131,29 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public int MoviesMinimumFileAgeMinutes { get; set; }
 
     public int SeriesMinimumFileAgeMinutes { get; set; }
+
+    /// <summary>Gets or sets the minimum movie size in megabytes; 0 disables the check.</summary>
+    public int MoviesMinimumFileSizeMb { get; set; }
+
+    /// <summary>Gets or sets the minimum episode size in megabytes; 0 disables the check.</summary>
+    public int SeriesMinimumFileSizeMb { get; set; }
+
+    public bool MoviesOverwriteExisting { get; set; }
+
+    public bool SeriesOverwriteExisting { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether movies get their own folder.</summary>
+    public bool MoviesCreateSubdirectory { get; set; }
+
+    public bool MoviesExtendedClean { get; set; }
+
+    public bool SeriesExtendedClean { get; set; }
+
+    /// <summary>Gets or sets extensions deleted from the watch folder after a successful move.</summary>
+    public string MoviesDeleteLeftoverExtensions { get; set; }
+
+    /// <summary>Gets or sets extensions deleted from the watch folder after a successful move.</summary>
+    public string SeriesDeleteLeftoverExtensions { get; set; }
 
     public string MovieFolderTemplate { get; set; }
 

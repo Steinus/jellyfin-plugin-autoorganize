@@ -6,7 +6,10 @@ Private development project for an Emby Auto Organize-style workflow in Jellyfin
 
 Current development target: **Jellyfin 12.4 / .NET 10**.
 
-## Current milestone (0.1.0)
+## Current milestone (0.2.6)
+
+- English/Russian settings UI with Activity Log, TV and Movie tabs.
+- Minimum file size, overwrite, leftover cleanup, extended clean and Jellyfin library pickers.
 
 - Separate watch/source and destination folders for movies and TV shows.
 - Move, Copy and Hardlink modes.

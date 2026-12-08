@@ -14,12 +14,10 @@ owner: "Steinus"
 artifacts:
 - "Jellyfin.Plugin.AutoOrganize.dll"
 changelog: >
-  Safety hardening: reject nested source/destination folders (including through
-  junctions and case differences on Windows), strip path separators from the
-  colon replacement, bound generated name length, skip reparse points and
-  unreadable subfolders while scanning, and treat a file that is still open as
-  downloading. Release-year parsing now prefers the last plausible year so
-  titles such as "Blade Runner 2049" keep their name; the parser also
-  understands S01.E02 and 1x02; series metadata matching now requires a
-  confident title/year match instead of the first search hit. A failed
-  subtitle/NFO move no longer marks an already-imported video as an error.
+  New settings UI with Activity Log, TV and Movie tabs and English/Russian
+  localization. Added minimum file size, overwrite existing files, delete left
+  over files, extended clean, per-movie subfolders and Jellyfin library
+  pickers. Backend: size filter, overwrite support, leftover cleanup and
+  extended empty-folder cleanup. Includes the earlier safety work: nested path
+  validation, sanitized colon replacement, bounded names, reparse-point safe
+  scanning, release-year parsing fixes and confident series matching.

@@ -1,38 +1,61 @@
-﻿# Auto Organize: safety patch + Jellyfin 12.4
+# Auto Organize: new settings UI (EN/RU) + Jellyfin 12.4
 
-Drop these files over the repository root (same paths), then:
+Apply these files over the repository root, then remove the three legacy pages
+that are no longer used (they are no longer embedded):
 
-    dotnet build Jellyfin.Plugin.AutoOrganize.slnx -c Release
-    dotnet run --project tools/PatternSmokeTest/PatternSmokeTest.csproj -c Release
-    node tools/check-settings-page.cjs
+```powershell
+Remove-Item "Jellyfin.Plugin.AutoOrganize\Configuration\configPage.html",
+            "Jellyfin.Plugin.AutoOrganize\Configuration\moviesPage.html",
+            "Jellyfin.Plugin.AutoOrganize\Configuration\seriesPage.html" -ErrorAction SilentlyContinue
+```
 
-## Jellyfin 12.4
+Checks:
 
-- `Jellyfin.Controller` / `Jellyfin.Model` bumped from 12.2.0 to 12.4.0.
-- `build.yaml` targetAbi is 12.4.0.0; the publish workflow now reads targetAbi
-  from build.yaml instead of hardcoding it, so meta.json and manifest.json
-  cannot drift again.
-- README compatibility line updated.
+```powershell
+dotnet build Jellyfin.Plugin.AutoOrganize.slnx -c Release
+dotnet run --project tools/PatternSmokeTest/PatternSmokeTest.csproj -c Release
+node tools/check-settings-page.cjs
+```
 
-Note: a build with targetAbi 12.4 will not install on Jellyfin 12.2. Users on
-12.2 stay on the previous release unless a second 12.2 artifact is published.
+## UI
 
-## Safety changes
+- Three tabs: **Activity Log**, **TV**, **Movie**. The layout follows the
+  current Jellyfin settings style: centred pill tabs, labelled fields,
+  collapsible pattern sections, a full-width accent Save button.
+- English and Russian. The language is taken from the browser, remembered in
+  `localStorage`, switched with the RU/EN button in the header, and can be
+  forced with `?lang=en` or `?lang=ru`.
+- Pattern previews are live and translated; the resulting path is shown above
+  the transfer method.
+- Library pickers list the Jellyfin movie and TV libraries and fill the
+  destination path in one click.
+- The activity log shows the entry count, localized statuses and localized
+  known messages; old entries stay readable.
 
-- `Core/PathSafety.cs` (new): rejects identical, nested and linked
-  source/destination folders. Windows comparison is case-insensitive.
-- `Core/FilenameSanitizer.cs`: the configured colon replacement is stripped of
-  path separators (a value such as `/` could escape the destination folder);
-  segments are capped at 120 characters while keeping the extension.
-- `Core/MediaFileParser.cs`: the release year is the last plausible year in the
-  name, so "Blade Runner 2049" keeps its title; understands `S01.E02` and
-  `1x02`; a show named after a year ("1923") keeps its name.
-- `Core/OrganizeService.cs`: scans skip reparse points and unreadable folders
-  instead of aborting; a file that is still open is treated as downloading; a
-  failed subtitle/NFO move no longer marks the imported video as an error.
-- `Core/MetadataResolver.cs`: series matches now require a confident title and
-  year (previously the first search hit was accepted); a single provider result
-  with the exact release year is accepted as a localized title.
-- `build.yaml`: changelog updated for the release notes.
+## New settings (all backward compatible, defaults keep old behaviour)
 
-No configuration schema changes: existing settings keep working.
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Minimum file size, MB | 0 (off) | Skip files smaller than the limit |
+| Overwrite existing files | off | Replace an existing destination file |
+| Delete left over files | empty | Delete listed extensions from the watch folder after a successful move |
+| Extended clean | off | Remove all empty folders under the watch folder after the run |
+| Create subdirectory per movie | on | Put each movie into its own folder |
+| Default library | – | Fills the destination path from a Jellyfin library |
+
+## Backend
+
+- `Core/MediaFileRules.cs` (new): extension-list parsing and the size limit,
+  covered by smoke tests.
+- `OrganizeService`: size filter, overwrite for videos and sidecars, leftover
+  cleanup after a move, extended empty-folder cleanup.
+- Removed the unused `configPage.html`, `moviesPage.html` and `seriesPage.html`
+  embedded resources.
+
+## Not included
+
+The reference screenshots also show a **Smart Matches** tab. It needs a
+persistent review queue and manual match API, which this plugin does not have
+yet, so the tab is intentionally omitted rather than faked. The existing safety
+work from 0.2.6.4 (path validation, sanitized names, release-year parsing,
+confident metadata matching) is unchanged.

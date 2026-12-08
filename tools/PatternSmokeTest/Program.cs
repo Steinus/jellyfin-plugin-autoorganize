@@ -152,3 +152,12 @@ Assert(PathSafety.IsInside("/media/watch/movie", "/media/watch", StringCompariso
 Assert(!PathSafety.IsInside("/media/watch2/movie", "/media/watch", StringComparison.Ordinal),
     "sibling with a shared prefix is not nested");
 Console.WriteLine("All parser, sanitizer and path safety smoke tests passed.");
+
+// File rules used by the organizer: size limit and leftover extensions.
+var leftovers = MediaFileRules.ParseExtensions(" .srt; nfo, .NFO ");
+Assert(leftovers.SetEquals(new[] { ".srt", ".nfo" }), "leftover extensions parsed and normalized");
+Assert(MediaFileRules.ParseExtensions("  ").Count == 0, "empty leftover list stays empty");
+Assert(MediaFileRules.IsBelowMinimumSize(10L * 1024 * 1024, 50), "small file rejected");
+Assert(!MediaFileRules.IsBelowMinimumSize(60L * 1024 * 1024, 50), "large file accepted");
+Assert(!MediaFileRules.IsBelowMinimumSize(1, 0), "zero limit disables the size check");
+Console.WriteLine("All file rule smoke tests passed.");
