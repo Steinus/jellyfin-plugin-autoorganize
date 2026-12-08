@@ -22,18 +22,25 @@
                 .ao-field input[type=text],.ao-field input[type=password],.ao-field input[type=number],.ao-field select{width:100%;box-sizing:border-box}
                 .ao-hint{opacity:.65;font-size:.85em;margin-top:.25em}
                 .ao-preview{opacity:.72;font-size:.85em;margin-top:.25em}
-                .ao-code{font-family:monospace;font-size:.8em;opacity:.7;margin-top:.35em;word-break:break-word}
                 .ao-actions{display:flex;align-items:center;gap:.5em;flex-wrap:wrap;margin:0 0 .8em}
                 .ao-count{opacity:.7;margin-right:auto}
                 .ao-log-row{padding:.75em 0;border-bottom:1px solid rgba(255,255,255,.1)}
                 .ao-log-row .ao-log-head{font-weight:600}
                 .ao-log-row .ao-log-line{margin-top:.2em;opacity:.85;word-break:break-word}
-                .ao-collapse{border-top:1px solid rgba(255,255,255,.12);margin:1em 0}
-                .ao-collapse summary{cursor:pointer;list-style:none;padding:.9em 0;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+                .ao-collapse{border:1px solid rgba(255,255,255,.14);border-radius:10px;margin:1em 0;padding:0 1em;background:rgba(255,255,255,.03)}
+                .ao-collapse[open]{background:rgba(255,255,255,.055)}
+                .ao-collapse summary{cursor:pointer;list-style:none;padding:1em 0;font-weight:600;display:flex;justify-content:space-between;align-items:center}
                 .ao-collapse summary::-webkit-details-marker{display:none}
-                .ao-collapse summary::after{content:'\203A';font-size:1.5em;line-height:1;transition:transform .15s ease}
+                .ao-collapse summary::after{content:'\203A';font-size:1.5em;line-height:1;opacity:.8;transition:transform .15s ease}
                 .ao-collapse[open] summary::after{transform:rotate(90deg)}
-                .ao-collapse-body{padding:0 0 1em}
+                .ao-collapse-body{padding:0 0 1.1em}
+                .ao-tokens-title{font-weight:600;margin:.9em 0 .2em;font-size:.95em;opacity:.85}
+                .ao-tokens{width:100%;border-collapse:collapse;margin:.3em 0 .2em;font-size:.95em}
+                .ao-tokens th{text-align:left;font-weight:600;padding:.45em .55em;border-bottom:1px solid rgba(255,255,255,.16);opacity:.85}
+                .ao-tokens td{padding:.35em .55em;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+                .ao-tokens td:nth-child(2){font-family:monospace;white-space:nowrap}
+                .ao-tokens th:nth-child(2){width:26%}
+                .ao-tokens th:nth-child(3){width:32%}
                 .ao-save{width:100%;margin:.6em 0 1.4em}
                 @media (max-width:640px){.ao-lang{position:static;transform:none;display:block;margin:0 auto .4em}}
             </style>
@@ -98,11 +105,19 @@
                             <summary><span data-i18n="tv.seriesDir">Series directory pattern</span></summary>
                             <div class="ao-collapse-body">
                                 <div class="ao-field">
-                                    <label for="SeriesFolderTemplate" data-i18n="tv.seriesDir">Series directory pattern</label>
+                                    <label for="SeriesFolderTemplate" data-i18n="tv.seriesPatternLabel">Series pattern</label>
                                     <input id="SeriesFolderTemplate" type="text" is="emby-input" />
                                     <div id="SeriesFolderPreview" class="ao-preview"></div>
-                                    <div class="ao-code" data-i18n="tokens.series">%sn %s.n %s_n %sy %fn {series} {n} {y}</div>
                                 </div>
+                                <div class="ao-tokens-title" data-i18n="tokens.title">Supported patterns</div>
+                                <table class="ao-tokens">
+                                    <thead><tr>
+                                        <th data-i18n="tokens.term">Term</th>
+                                        <th data-i18n="tokens.pattern">Pattern</th>
+                                        <th data-i18n="tokens.result">Result</th>
+                                    </tr></thead>
+                                    <tbody id="SeriesDirTokens"></tbody>
+                                </table>
                             </div>
                         </details>
 
@@ -110,7 +125,7 @@
                             <summary><span data-i18n="tv.episodeFile">Episode file pattern</span></summary>
                             <div class="ao-collapse-body">
                                 <div class="ao-field">
-                                    <label for="EpisodeFileTemplate" data-i18n="tv.episodeFile">Episode file pattern</label>
+                                    <label for="EpisodeFileTemplate" data-i18n="tv.episodePatternLabel">Episode pattern</label>
                                     <input id="EpisodeFileTemplate" type="text" is="emby-input" />
                                     <div id="EpisodeFilePreview" class="ao-preview"></div>
                                 </div>
@@ -118,8 +133,16 @@
                                     <label for="MultiEpisodeFileTemplate" data-i18n="tv.multiEpisode">Multi-episode file pattern</label>
                                     <input id="MultiEpisodeFileTemplate" type="text" is="emby-input" />
                                     <div id="MultiEpisodePreview" class="ao-preview"></div>
-                                    <div class="ao-code" data-i18n="tokens.episode">%sn %s %0s %e %0e %ed %0ed %en %ext %fn {series} {season:00} {episode:00} {episodeTitle} {s00e00} {t}</div>
                                 </div>
+                                <div class="ao-tokens-title" data-i18n="tokens.title">Supported patterns</div>
+                                <table class="ao-tokens">
+                                    <thead><tr>
+                                        <th data-i18n="tokens.term">Term</th>
+                                        <th data-i18n="tokens.pattern">Pattern</th>
+                                        <th data-i18n="tokens.result">Result</th>
+                                    </tr></thead>
+                                    <tbody id="EpisodeTokens"></tbody>
+                                </table>
                             </div>
                         </details>
 
@@ -228,11 +251,19 @@
                             <summary><span data-i18n="movie.folderPattern">Movie folder pattern</span></summary>
                             <div class="ao-collapse-body">
                                 <div class="ao-field">
-                                    <label for="MovieFolderTemplate" data-i18n="movie.folderPattern">Movie folder pattern</label>
+                                    <label for="MovieFolderTemplate" data-i18n="movie.folderPatternLabel">Folder pattern</label>
                                     <input id="MovieFolderTemplate" type="text" is="emby-input" />
                                     <div id="MovieFolderPreview" class="ao-preview"></div>
-                                    <div class="ao-code" data-i18n="tokens.movie">%mn %m.n %m_n %my %ext %fn {title} {year}</div>
                                 </div>
+                                <div class="ao-tokens-title" data-i18n="tokens.title">Supported patterns</div>
+                                <table class="ao-tokens">
+                                    <thead><tr>
+                                        <th data-i18n="tokens.term">Term</th>
+                                        <th data-i18n="tokens.pattern">Pattern</th>
+                                        <th data-i18n="tokens.result">Result</th>
+                                    </tr></thead>
+                                    <tbody id="MovieFolderTokens"></tbody>
+                                </table>
                             </div>
                         </details>
 
@@ -240,10 +271,19 @@
                             <summary><span data-i18n="movie.filePattern">Movie file pattern</span></summary>
                             <div class="ao-collapse-body">
                                 <div class="ao-field">
-                                    <label for="MovieFileTemplate" data-i18n="movie.filePattern">Movie file pattern</label>
+                                    <label for="MovieFileTemplate" data-i18n="movie.filePatternLabel">File pattern</label>
                                     <input id="MovieFileTemplate" type="text" is="emby-input" />
                                     <div id="MovieFilePreview" class="ao-preview"></div>
                                 </div>
+                                <div class="ao-tokens-title" data-i18n="tokens.title">Supported patterns</div>
+                                <table class="ao-tokens">
+                                    <thead><tr>
+                                        <th data-i18n="tokens.term">Term</th>
+                                        <th data-i18n="tokens.pattern">Pattern</th>
+                                        <th data-i18n="tokens.result">Result</th>
+                                    </tr></thead>
+                                    <tbody id="MovieFileTokens"></tbody>
+                                </table>
                             </div>
                         </details>
 
@@ -373,9 +413,24 @@
             'movie.subdir': 'Create subdirectory per movie',
             'movie.folderPattern': 'Movie folder pattern',
             'movie.filePattern': 'Movie file pattern',
-            'tokens.series': 'Tokens: %sn %s.n %s_n %sy %fn {series} {n} {y}',
-            'tokens.episode': 'Tokens: %sn %s %0s %e %0e %ed %0ed %en %ext %fn {series} {season:00} {episode:00} {episodeTitle} {s00e00} {t}',
-            'tokens.movie': 'Tokens: %mn %m.n %m_n %my %ext %fn {title} {year}',
+            'tokens.title': 'Supported patterns',
+            'tokens.term': 'Term', 'tokens.pattern': 'Pattern', 'tokens.result': 'Result',
+            'tv.seriesPatternLabel': 'Series pattern',
+            'tv.episodePatternLabel': 'Episode pattern',
+            'movie.folderPatternLabel': 'Folder pattern',
+            'movie.filePatternLabel': 'File pattern',
+            'tk.seriesName': 'Series name', 'tk.wordsDots': 'Words with dots',
+            'tk.wordsUnderscore': 'Words with underscores', 'tk.seriesYear': 'Series year',
+            'tk.originalFolder': 'Original folder name', 'tk.altSeries': 'Alternative',
+            'tk.filebotName': 'FileBot: series', 'tk.filebotYear': 'FileBot: year',
+            'tk.season': 'Season number', 'tk.seasonPadded': 'Season number, padded',
+            'tk.episode': 'Episode number', 'tk.episodePadded': 'Episode number, padded',
+            'tk.ending': 'Last episode', 'tk.endingPadded': 'Last episode, padded',
+            'tk.episodeTitle': 'Episode title', 'tk.extension': 'Extension without dot',
+            'tk.originalFile': 'Original file name', 'tk.filebotSeasonEpisode': 'FileBot: S01E04',
+            'tk.filebotTitle': 'FileBot: episode title',
+            'tk.movieTitle': 'Movie title', 'tk.movieYear': 'Movie year',
+            'tk.altTitle': 'Alternative', 'tk.altYear': 'Alternative',
             'sample.series': 'Series Name', 'sample.episode': 'Episode Four',
             'sample.movie': 'Movie Name', 'sample.file': 'filename', 'sample.dir': 'Series Name (2017)',
             'status.success': 'Success', 'status.preview': 'Preview', 'status.skipped': 'Skipped',
@@ -432,9 +487,24 @@
             'movie.subdir': 'Создавать подпапку для каждого фильма',
             'movie.folderPattern': 'Шаблон каталога фильма',
             'movie.filePattern': 'Шаблон имени файла',
-            'tokens.series': 'Переменные: %sn %s.n %s_n %sy %fn {series} {n} {y}',
-            'tokens.episode': 'Переменные: %sn %s %0s %e %0e %ed %0ed %en %ext %fn {series} {season:00} {episode:00} {episodeTitle} {s00e00} {t}',
-            'tokens.movie': 'Переменные: %mn %m.n %m_n %my %ext %fn {title} {year}',
+            'tokens.title': 'Поддерживаемые переменные',
+            'tokens.term': 'Значение', 'tokens.pattern': 'Переменная', 'tokens.result': 'Результат',
+            'tv.seriesPatternLabel': 'Шаблон сериала',
+            'tv.episodePatternLabel': 'Шаблон серии',
+            'movie.folderPatternLabel': 'Шаблон каталога',
+            'movie.filePatternLabel': 'Шаблон файла',
+            'tk.seriesName': 'Название сериала', 'tk.wordsDots': 'Слова через точки',
+            'tk.wordsUnderscore': 'Слова через подчёркивания', 'tk.seriesYear': 'Год сериала',
+            'tk.originalFolder': 'Имя исходной папки', 'tk.altSeries': 'Совместимость',
+            'tk.filebotName': 'FileBot: сериал', 'tk.filebotYear': 'FileBot: год',
+            'tk.season': 'Номер сезона', 'tk.seasonPadded': 'Номер сезона с нулём',
+            'tk.episode': 'Номер серии', 'tk.episodePadded': 'Номер серии с нулём',
+            'tk.ending': 'Последняя серия', 'tk.endingPadded': 'Последняя серия с нулём',
+            'tk.episodeTitle': 'Название серии', 'tk.extension': 'Расширение без точки',
+            'tk.originalFile': 'Исходное имя файла', 'tk.filebotSeasonEpisode': 'FileBot: S01E04',
+            'tk.filebotTitle': 'FileBot: название серии',
+            'tk.movieTitle': 'Название фильма', 'tk.movieYear': 'Год фильма',
+            'tk.altTitle': 'Совместимость', 'tk.altYear': 'Совместимость',
             'sample.series': 'Название сериала', 'sample.episode': 'Название серии',
             'sample.movie': 'Название фильма', 'sample.file': 'файл', 'sample.dir': 'Название сериала (2017)',
             'status.success': 'Успех', 'status.preview': 'Предпросмотр', 'status.skipped': 'Пропущено',
@@ -508,6 +578,7 @@
         q('AoLang').textContent = state.lang === 'ru' ? 'EN' : 'RU';
         updateCount();
         updatePreviews();
+        renderTokens();
         if (state.config) renderLog(state.config);
     }
 
@@ -605,6 +676,71 @@
             ? [movieFolder, movieFile].filter(Boolean).join(' / ')
             : movieFile;
         q('MoviesPathPreview').textContent = t('preview.path') + ' ' + moviePath;
+    }
+
+    function tokenRows(kind) {
+        var series = t('sample.series');
+        var episode = t('sample.episode');
+        var movie = t('sample.movie');
+        var file = t('sample.file');
+        var rows = {
+            seriesDir: [
+                ['tk.seriesName', '%sn', series],
+                ['tk.wordsDots', '%s.n', series.replace(/ /g, '.')],
+                ['tk.wordsUnderscore', '%s_n', series.replace(/ /g, '_')],
+                ['tk.seriesYear', '%sy', '2017'],
+                ['tk.originalFolder', '%fn', t('sample.dir')],
+                ['tk.altSeries', '{series}', series],
+                ['tk.filebotName', '{n}', series],
+                ['tk.filebotYear', '{y}', '2017']
+            ],
+            episode: [
+                ['tk.seriesName', '%sn', series],
+                ['tk.season', '%s', '1'],
+                ['tk.seasonPadded', '%0s', '01'],
+                ['tk.episode', '%e', '4'],
+                ['tk.episodePadded', '%0e', '04'],
+                ['tk.ending', '%ed', '5'],
+                ['tk.endingPadded', '%0ed', '05'],
+                ['tk.episodeTitle', '%en', episode],
+                ['tk.extension', '%ext', 'mkv'],
+                ['tk.originalFile', '%fn', file],
+                ['tk.filebotSeasonEpisode', '{s00e00}', 'S01E04'],
+                ['tk.filebotTitle', '{t}', episode]
+            ],
+            movieFolder: [
+                ['tk.movieTitle', '%mn', movie],
+                ['tk.wordsDots', '%m.n', movie.replace(/ /g, '.')],
+                ['tk.wordsUnderscore', '%m_n', movie.replace(/ /g, '_')],
+                ['tk.movieYear', '%my', '2017'],
+                ['tk.originalFile', '%fn', file],
+                ['tk.altTitle', '{title}', movie],
+                ['tk.altYear', '{year}', '2017']
+            ],
+            movieFile: [
+                ['tk.movieTitle', '%mn', movie],
+                ['tk.wordsDots', '%m.n', movie.replace(/ /g, '.')],
+                ['tk.wordsUnderscore', '%m_n', movie.replace(/ /g, '_')],
+                ['tk.movieYear', '%my', '2017'],
+                ['tk.extension', '%ext', 'mkv'],
+                ['tk.originalFile', '%fn', file],
+                ['tk.altTitle', '{title}', movie],
+                ['tk.altYear', '{year}', '2017']
+            ]
+        };
+        return rows[kind] || [];
+    }
+
+    function renderTokens() {
+        [['SeriesDirTokens', 'seriesDir'], ['EpisodeTokens', 'episode'],
+         ['MovieFolderTokens', 'movieFolder'], ['MovieFileTokens', 'movieFile']].forEach(function (pair) {
+            var body = q(pair[0]);
+            if (!body) return;
+            body.innerHTML = tokenRows(pair[1]).map(function (row) {
+                return '<tr><td>' + escapeHtml(t(row[0])) + '</td><td>' + escapeHtml(row[1]) +
+                    '</td><td>' + escapeHtml(row[2]) + '</td></tr>';
+            }).join('');
+        });
     }
 
     function fillConfig(config) {

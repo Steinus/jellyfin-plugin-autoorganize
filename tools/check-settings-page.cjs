@@ -23,6 +23,7 @@ const required = [
     'SeriesFolderTemplate', 'EpisodeFileTemplate', 'MultiEpisodeFileTemplate',
     'SeriesPathPreview', 'SeriesOperation', 'SeriesOverwriteExisting',
     'SeriesDeleteLeftoverExtensions', 'SeriesExtendedClean',
+    'SeriesDirTokens', 'EpisodeTokens', 'MovieFolderTokens', 'MovieFileTokens',
     'TmdbApiKey', 'UseTmdbEpisodeTitles',
     'MoviesForm', 'MoviesEnabled', 'MoviesSource', 'MoviesDestination', 'MoviesLibrary',
     'MoviesMinimumFileSizeMb', 'MoviesCreateSubdirectory', 'MovieFolderTemplate',
@@ -48,6 +49,10 @@ if (!i18n.en || !i18n.ru) throw new Error('I18N must contain en and ru');
 const usedKeys = [...new Set([...text.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]))];
 const missing = usedKeys.filter((key) => !i18n.en[key] || !i18n.ru[key]);
 if (missing.length) throw new Error('Missing translations: ' + missing.join(', '));
+
+const calledKeys = [...new Set([...code.matchAll(/\bt\('([^']+)'\)/g)].map((m) => m[1]))];
+const missingCalled = calledKeys.filter((key) => !i18n.en[key] || !i18n.ru[key]);
+if (missingCalled.length) throw new Error('t() keys without translation: ' + missingCalled.join(', '));
 
 const enKeys = Object.keys(i18n.en);
 const ruKeys = Object.keys(i18n.ru);
