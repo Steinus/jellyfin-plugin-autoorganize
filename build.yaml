@@ -1,7 +1,7 @@
 ---
 name: "Auto Organize"
 guid: "b0515a71-eba2-4cca-9670-6aedba961caa"
-version: "0.2.6.0"
+version: "0.2.7.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Import, rename and organize movies and TV episodes from watch folders."
@@ -14,10 +14,7 @@ owner: "Steinus"
 artifacts:
 - "Jellyfin.Plugin.AutoOrganize.dll"
 changelog: >
-  New settings UI with Activity Log, TV and Movie tabs and English/Russian
-  localization. Added minimum file size, overwrite existing files, delete left
-  over files, extended clean, per-movie subfolders and Jellyfin library
-  pickers. Backend: size filter, overwrite support, leftover cleanup and
-  extended empty-folder cleanup. Includes the earlier safety work: nested path
-  validation, sanitized colon replacement, bounded names, reparse-point safe
-  scanning, release-year parsing fixes and confident series matching.
+  Fix localized movie naming by verifying the original title and release year
+  against TMDB search results, then requesting the translated title by TMDB ID.
+  The TMDB API key is shared between Movies and Series settings. Keep Jellyfin
+  metadata providers as a fallback and never accept unrelated same-year films.
