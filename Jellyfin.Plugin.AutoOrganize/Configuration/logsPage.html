@@ -336,6 +336,15 @@
                         </div>
 
                         <div class="ao-field">
+                            <label for="MovieTmdbApiKey" data-i18n="movie.tmdbKey">TMDB API key (shared with TV)</label>
+                            <input id="MovieTmdbApiKey" type="password" autocomplete="off" is="emby-input" />
+                            <div class="ao-hint" data-i18n="movie.tmdbDesc">Verify original title and year, then get localized movie title by TMDB ID.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input id="UseTmdbMovieTitles" type="checkbox" is="emby-checkbox" /><span data-i18n="movie.useTmdb">Get localized movie titles from TMDB</span></label>
+                        </div>
+
+                        <div class="ao-field">
                             <label for="MoviesLanguage" data-i18n="common.language">Metadata language</label>
                             <input id="MoviesLanguage" type="text" is="emby-input" />
                             <div class="ao-hint" data-i18n="common.languageDesc">Used by Jellyfin metadata providers.</div>
@@ -413,6 +422,9 @@
             'movie.subdir': 'Create subdirectory per movie',
             'movie.folderPattern': 'Movie folder pattern',
             'movie.filePattern': 'Movie file pattern',
+            'movie.tmdbKey': 'TMDB API key (shared with TV)',
+            'movie.tmdbDesc': 'Verify the original title and year, then retrieve the localized title by TMDB ID. Key is never logged.',
+            'movie.useTmdb': 'Get localized movie titles from TMDB',
             'tokens.title': 'Supported patterns',
             'tokens.term': 'Term', 'tokens.pattern': 'Pattern', 'tokens.result': 'Result',
             'tv.seriesPatternLabel': 'Series pattern',
@@ -487,6 +499,9 @@
             'movie.subdir': 'Создавать подпапку для каждого фильма',
             'movie.folderPattern': 'Шаблон каталога фильма',
             'movie.filePattern': 'Шаблон имени файла',
+            'movie.tmdbKey': 'TMDB API-ключ (общий с сериалами)',
+            'movie.tmdbDesc': 'Проверяет оригинальное название и год, затем получает русское название по TMDB ID. Ключ в журнал не записывается.',
+            'movie.useTmdb': 'Получать локализованные названия фильмов из TMDB',
             'tokens.title': 'Поддерживаемые переменные',
             'tokens.term': 'Значение', 'tokens.pattern': 'Переменная', 'tokens.result': 'Результат',
             'tv.seriesPatternLabel': 'Шаблон сериала',
@@ -761,6 +776,7 @@
         q('SeriesReplaceColonWith').value = config.ReplaceColonWith || ' - ';
         q('MoviesReplaceColonWith').value = config.ReplaceColonWith || ' - ';
         q('TmdbApiKey').value = config.TmdbApiKey || '';
+        q('MovieTmdbApiKey').value = config.TmdbApiKey || '';
 
         q('SeriesEnabled').checked = !!config.SeriesEnabled;
         q('SeriesDryRun').checked = !!config.SeriesDryRun;
@@ -780,6 +796,7 @@
         q('MoviesUseJellyfinMetadataProviders').checked = !!config.UseJellyfinMetadataProviders;
 
         q('UseTmdbEpisodeTitles').checked = config.UseTmdbEpisodeTitles !== false;
+        q('UseTmdbMovieTitles').checked = config.UseTmdbMovieTitles !== false;
         renderLibraries();
         updatePreviews();
         renderLog(config);
@@ -891,6 +908,8 @@
             config.MoviesExtendedClean = q('MoviesExtendedClean').checked;
             config.MoviesMoveAssociatedFiles = q('MoviesMoveAssociatedFiles').checked;
             config.UseJellyfinMetadataProviders = q('MoviesUseJellyfinMetadataProviders').checked;
+            config.TmdbApiKey = q('MovieTmdbApiKey').value;
+            config.UseTmdbMovieTitles = q('UseTmdbMovieTitles').checked;
             config.Language = q('MoviesLanguage').value;
             config.ReplaceColonWith = q('MoviesReplaceColonWith').value;
             return ApiClient.updatePluginConfiguration(pluginId, config);
