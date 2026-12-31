@@ -26,7 +26,8 @@ const required = [
     'SeriesDirTokens', 'EpisodeTokens', 'MovieFolderTokens', 'MovieFileTokens',
     'TmdbApiKey', 'UseTmdbEpisodeTitles',
     'MoviesForm', 'MoviesEnabled', 'MoviesSource', 'MoviesDestination', 'MoviesLibrary',
-    'MoviesMinimumFileSizeMb', 'MoviesCreateSubdirectory', 'MovieFolderTemplate',
+    'MoviesMinimumFileSizeMb', 'MoviesCreateSubdirectory', 'MovieTmdbApiKey', 'UseTmdbMovieTitles',
+    'MovieFolderTemplate',
     'MovieFileTemplate', 'MoviesPathPreview', 'MoviesOperation', 'MoviesOverwriteExisting',
     'MoviesDeleteLeftoverExtensions', 'MoviesExtendedClean'
 ];
