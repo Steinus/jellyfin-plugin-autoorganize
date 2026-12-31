@@ -85,6 +85,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
         MultiEpisodeFileTemplate = "{series} - S{season:00}E{episode:00}-E{endingEpisode:00} - {episodeTitle}{ext}";
         TmdbApiKey = string.Empty;
         UseTmdbEpisodeTitles = true;
+        UseTmdbMovieTitles = true;
 
         MoviesMoveAssociatedFiles = true;
         SeriesMoveAssociatedFiles = true;
@@ -173,6 +174,8 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public string TmdbApiKey { get; set; }
 
     public bool UseTmdbEpisodeTitles { get; set; }
+
+    public bool UseTmdbMovieTitles { get; set; }
 
     public bool MoviesMoveAssociatedFiles { get; set; }
 

@@ -36,6 +36,7 @@ public sealed class OrganizeService
     private readonly MetadataResolver _metadataResolver;
     private readonly Plugin _plugin;
     private readonly TmdbEpisodeResolver _tmdb;
+    private readonly TmdbMovieResolver _tmdbMovies;
 
     public OrganizeService(ILogger logger, IProviderManager providerManager, Plugin plugin)
     {
@@ -43,6 +44,7 @@ public sealed class OrganizeService
         _metadataResolver = new MetadataResolver(providerManager, logger);
         _plugin = plugin;
         _tmdb = new TmdbEpisodeResolver(logger);
+        _tmdbMovies = new TmdbMovieResolver(logger);
     }
 
     public int CountCandidates(PluginConfiguration config)
@@ -101,7 +103,27 @@ public sealed class OrganizeService
                 }
 
                 var info = MediaFileParser.ParseMovie(source);
-                if (config.UseJellyfinMetadataProviders)
+                var matchedViaTmdb = false;
+                if (config.UseTmdbMovieTitles)
+                {
+                    if (string.IsNullOrWhiteSpace(config.TmdbApiKey))
+                    {
+                        _plugin.AddActivity("Movie", "Info", source, null,
+                            "TMDB: API-ключ не задан; используем провайдеры Jellyfin.");
+                    }
+                    else
+                    {
+                        var lookup = await _tmdbMovies.ResolveAsync(
+                            info, config.TmdbApiKey, config.Language, cancellationToken).ConfigureAwait(false);
+                        matchedViaTmdb = lookup.Verified;
+                        info = lookup.Movie;
+                        _plugin.AddActivity("Movie", "Info", source, null, lookup.Message);
+                    }
+                }
+
+                // Preserve existing Jellyfin provider fallback, but do not
+                // overwrite a title whose identity was verified by TMDB.
+                if (!matchedViaTmdb && config.UseJellyfinMetadataProviders)
                 {
                     info = await _metadataResolver.ResolveMovieAsync(info, config.Language, cancellationToken).ConfigureAwait(false);
                 }

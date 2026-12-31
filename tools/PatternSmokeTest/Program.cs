@@ -161,3 +161,49 @@ Assert(MediaFileRules.IsBelowMinimumSize(10L * 1024 * 1024, 50), "small file rej
 Assert(!MediaFileRules.IsBelowMinimumSize(60L * 1024 * 1024, 50), "large file accepted");
 Assert(!MediaFileRules.IsBelowMinimumSize(1, 0), "zero limit disables the size check");
 Console.WriteLine("All file rule smoke tests passed.");
+
+
+// A movie with an English release name can have a completely different
+// localized title. Match the ORIGINAL title and year first, then use its ID.
+var hailMary = MediaFileParser.ParseMovie("/movies/Project.Hail.Mary.2026.REMUX.mkv");
+Equal("Project Hail Mary", hailMary.Title, "Project Hail Mary source title");
+Assert(hailMary.Year == 2026, "Project Hail Mary source year");
+
+using var searchResults = System.Text.Json.JsonDocument.Parse("""
+    {"results":[
+        {"id":687163,"original_title":"Project Hail Mary","title":"Project Hail Mary","release_date":"2026-03-20"},
+        {"id":20000,"original_title":"Unrelated Film","title":"Unrelated Film","release_date":"2026-01-01"}
+    ]}
+    """);
+Assert(TmdbMovieMatching.FindUniqueMovieId(searchResults.RootElement, hailMary) == 687163,
+    "original English title + year identifies TMDB 687163 even with another 2026 movie");
+
+using var russianDetails = System.Text.Json.JsonDocument.Parse("""
+    {"id":687163,"original_title":"Project Hail Mary","title":"Проект «Конец света»","release_date":"2026-03-20"}
+    """);
+Equal("Проект «Конец света»",
+    TmdbMovieMatching.ReadLocalizedTitle(russianDetails.RootElement, hailMary, 687163) ?? "",
+    "Russian localization read only after TMDB ID and original title match");
+Assert(TmdbMovieMatching.ReadLocalizedTitle(russianDetails.RootElement, hailMary, 12345) is null,
+    "wrong TMDB ID rejected");
+
+using var unrelatedResults = System.Text.Json.JsonDocument.Parse("""
+    {"results":[{"id":12345,"original_title":"Completely Different Movie","title":"Другой фильм","release_date":"2026-03-20"}]}
+    """);
+Assert(TmdbMovieMatching.FindUniqueMovieId(unrelatedResults.RootElement, hailMary) is null,
+    "same-year unrelated movie is not accepted");
+using var twoProjects = System.Text.Json.JsonDocument.Parse("""
+    {"results":[
+        {"id":687163,"original_title":"Project Hail Mary","release_date":"2026-03-20"},
+        {"id":999999,"original_title":"Project Hail Mary","release_date":"2026-09-10"}
+    ]}
+    """);
+Assert(TmdbMovieMatching.FindUniqueMovieId(twoProjects.RootElement, hailMary) is null,
+    "ambiguous movie titles with same year are rejected");
+
+using var wrongYear = System.Text.Json.JsonDocument.Parse("""
+    {"id":687163,"original_title":"Project Hail Mary","title":"Проект «Конец света»","release_date":"2025-03-20"}
+    """);
+Assert(TmdbMovieMatching.ReadLocalizedTitle(wrongYear.RootElement, hailMary, 687163) is null,
+    "inconsistent details release year rejected");
+Console.WriteLine("All TMDB localized movie identity tests passed.");

@@ -53,22 +53,9 @@ public sealed class MetadataResolver
                 MediaImportSafety.IsConfidentMovieMatch(
                     parsed.Title, parsed.Year, result.Name, result.ProductionYear)).ToList();
 
-            // A provider configured for another language returns the localized
-            // title, so the strict name comparison cannot succeed. When exactly
-            // one result has the requested release year, accept it as the same film.
-            if (matches.Count == 0 && parsed.Year.HasValue)
-            {
-                var sameYear = results.Where(result => result.ProductionYear == parsed.Year).ToList();
-                if (sameYear.Count == 1)
-                {
-                    matches = sameYear;
-                    _logger.LogInformation(
-                        "Auto Organize: accepting the only provider result for {Title} ({Year}) as a localized match.",
-                        parsed.Title,
-                        parsed.Year);
-                }
-            }
-
+            // A matching release year alone is not movie identification.
+            // If the original and localized titles differ, the separate TMDB
+            // ID-verified lookup in TmdbMovieResolver handles localization safely.
             // Remakes and different movies may share the same name. When the source
             // has no year, don't arbitrarily choose between multiple release years.
             if (!parsed.Year.HasValue &&
